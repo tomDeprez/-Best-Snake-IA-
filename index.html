@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu Snake</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>🐍 Jeu Snake</h1>
+            <div class="score-board">
+                <div class="score">Score: <span id="score">0</span></div>
+                <div class="high-score">Meilleur: <span id="highScore">0</span></div>
+            </div>
+        </header>
+        
+        <div class="game-area">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div class="game-info">
+                <div class="controls">
+                    <h3>Contrôles:</h3>
+                    <p>↑ ↓ ← → ou WASD</p>
+                    <p>Espace = Pause</p>
+                </div>
+                <div class="status" id="gameStatus">
+                    Appuyez sur une touche pour commencer
+                </div>
+            </div>
+        </div>
+        
+        <div class="matrix-info">
+            <h3>Matrice du jeu (7x7):</h3>
+            <div class="matrix-legend">
+                <div class="legend-item">
+                    <span class="legend-color empty"></span>
+                    <span>0 = Vide</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color snake"></span>
+                    <span>1 = Serpent</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color apple"></span>
+                    <span>2 = Pomme</span>
+                </div>
+            </div>
+            <div class="matrix-display" id="matrixDisplay">
+                <!-- La matrice sera affichée ici -->
+            </div>
+        </div>
+        
+        <div class="ai-controls">
+            <h3>🤖 Contrôles IA</h3>
+            <div class="ai-buttons">
+                <button id="recordBtn" class="ai-btn record">📹 Enregistrer</button>
+                <button id="trainBtn" class="ai-btn train">🧠 Entraîner IA</button>
+                <button id="testBtn" class="ai-btn test">🎯 Tester IA</button>
+                <button id="clearBtn" class="ai-btn clear">🗑️ Effacer données</button>
+            </div>
+            <div class="ai-buttons">
+                <button id="geneticBtn" class="ai-btn genetic">🧬 Algorithme Génétique</button>
+                <button id="evolutionBtn" class="ai-btn evolution">🔄 Évolution IA</button>
+                <button id="bestBtn" class="ai-btn best">🏆 Meilleur IA</button>
+            </div>
+            <div class="ai-status" id="aiStatus">
+                Prêt pour l'apprentissage par renforcement
+            </div>
+            <div class="ai-info">
+                <div class="info-item">
+                    <span class="label">Génération:</span>
+                    <span id="generation">0</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Meilleur score:</span>
+                    <span id="bestScore">0</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">IA entraînée:</span>
+                    <span id="aiTrained">Non</span>
+                </div>
+            </div>
+            <div class="export-link">
+                <a href="export_data.html" target="_blank" class="export-btn">📊 Exporter données JSON</a>
+                <a href="genetic_export.html" target="_blank" class="export-btn">🧬 Gérer Agents</a>
+                <button id="showMatricesBtn" class="export-btn">🔍 Voir Matrices</button>
+            </div>
+        </div>
+        
+        <!-- Popup pour afficher les matrices -->
+        <div id="matricesPopup" class="popup-overlay">
+            <div class="popup-content">
+                <div class="popup-header">
+                    <h3>🔍 Matrices de Test (10 scénarios)</h3>
+                    <button class="popup-close" onclick="closeMatricesPopup()">×</button>
+                </div>
+                <div class="popup-body">
+                    <div id="matricesContainer">
+                        <!-- Les matrices seront affichées ici -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script src="https://unpkg.com/brain.js@2.0.0-beta.24/dist/browser.js"></script>
+    <script>
+        // Fallback pour Brain.js si la première source échoue
+        window.addEventListener('error', function(e) {
+            if (e.target.src && e.target.src.includes('brain.js')) {
+                console.log('Tentative de chargement de Brain.js depuis une source alternative...');
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/brain.js@2.0.0-beta.23/dist/brain-browser.min.js';
+                script.onload = function() {
+                    console.log('Brain.js chargé depuis la source alternative');
+                };
+                script.onerror = function() {
+                    console.error('Impossible de charger Brain.js');
+                };
+                document.head.appendChild(script);
+            }
+        }, true);
+    </script>
+ 
+
+</body>
+</html> 

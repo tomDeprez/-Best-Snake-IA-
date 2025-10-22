@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export/Import Agents Génétiques</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .section.import {
+            border-left-color: #007bff;
+        }
+        
+        .section.agents {
+            border-left-color: #6f42c1;
+        }
+        
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+        }
+        
+        .btn.success {
+            background: #28a745;
+        }
+        
+        .btn.success:hover {
+            background: #218838;
+        }
+        
+        .btn.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn.warning:hover {
+            background: #e0a800;
+        }
+        
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .agent-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            transition: border-color 0.3s;
+        }
+        
+        .agent-card:hover {
+            border-color: #007bff;
+        }
+        
+        .agent-card.selected {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+        
+        .agent-info {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .agent-score {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            display: inline-block;
+            background: #6c757d;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        
+        .file-label:hover {
+            background: #545b62;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .stats {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧬 Export/Import Agents Génétiques</h1>
+        
+        <div class="section">
+            <h3>📊 Agents Sauvegardés</h3>
+            <div class="stats" id="stats">
+                Chargement des statistiques...
+            </div>
+            <button class="btn" onclick="loadSavedAgents()">🔄 Charger Agents</button>
+            <button class="btn success" onclick="exportAllAgents()">💾 Exporter Tous</button>
+            <button class="btn warning" onclick="clearAllAgents()">🗑️ Effacer Tout</button>
+        </div>
+        
+        <div class="section agents">
+            <h3>🏆 Meilleurs Agents</h3>
+            <div class="agents-grid" id="agentsGrid">
+                <!-- Les agents seront affichés ici -->
+            </div>
+        </div>
+        
+        <div class="section import">
+            <h3>📥 Importer Agent</h3>
+            <p>Importez un agent JSON pour l'utiliser comme base pour l'évolution</p>
+            <input type="file" id="fileInput" class="file-input" accept=".json" onchange="importAgent(event)">
+            <label for="fileInput" class="file-label">📁 Choisir fichier JSON</label>
+            <button class="btn success" onclick="importSelectedAgent()">🎯 Importer Agent Sélectionné</button>
+        </div>
+        
+        <div class="back-link">
+            <a href="index.html">← Retour au jeu Snake</a>
+        </div>
+    </div>
+
+    <script>
+        let savedAgents = [];
+        let selectedAgent = null;
+        
+        // Charger les agents au démarrage
+        window.addEventListener('load', loadSavedAgents);
+        
+        function loadSavedAgents() {
+            const agents = localStorage.getItem('snakeGeneticAgents');
+            if (agents) {
+                savedAgents = JSON.parse(agents);
+            }
+            
+            displayAgents();
+            updateStats();
+        }
+        
+        function displayAgents() {
+            const grid = document.getElementById('agentsGrid');
+            grid.innerHTML = '';
+            
+            if (savedAgents.length === 0) {
+                grid.innerHTML = '<p>Aucun agent sauvegardé</p>';
+                return;
+            }
+            
+            // Trier par score décroissant
+            savedAgents.sort((a, b) => b.score - a.score);
+            
+            savedAgents.forEach((agent, index) => {
+                const card = document.createElement('div');
+                card.className = 'agent-card';
+                card.onclick = () => selectAgent(index);
+                
+                card.innerHTML = `
+                    <div class="agent-info">
+                        <strong>Génération:</strong> ${agent.generation}<br>
+                        <strong>Date:</strong> ${new Date(agent.date).toLocaleDateString()}<br>
+                        <strong>Mouvements:</strong> ${agent.moves}<br>
+                        <strong>Survie:</strong> ${agent.survived}
+                    </div>
+                    <div class="agent-score">Score: ${agent.score}</div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+        
+        function selectAgent(index) {
+            // Désélectionner tous les agents
+            document.querySelectorAll('.agent-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Sélectionner l'agent cliqué
+            document.querySelectorAll('.agent-card')[index].classList.add('selected');
+            selectedAgent = savedAgents[index];
+        }
+        
+        function updateStats() {
+            const stats = document.getElementById('stats');
+            
+            if (savedAgents.length === 0) {
+                stats.textContent = 'Aucun agent sauvegardé';
+                return;
+            }
+            
+            const totalAgents = savedAgents.length;
+            const bestScore = Math.max(...savedAgents.map(a => a.score));
+            const avgScore = Math.round(savedAgents.reduce((sum, a) => sum + a.score, 0) / totalAgents);
+            const totalGenerations = savedAgents.reduce((sum, a) => sum + a.generation, 0);
+            
+            stats.innerHTML = `
+                <strong>Statistiques:</strong><br>
+                Agents sauvegardés: ${totalAgents}<br>
+                Meilleur score: ${bestScore}<br>
+                Score moyen: ${avgScore}<br>
+                Générations totales: ${totalGenerations}
+            `;
+        }
+        
+        function exportAllAgents() {
+            if (savedAgents.length === 0) {
+                alert('Aucun agent à exporter !');
+                return;
+            }
+            
+            const data = {
+                agents: savedAgents,
+                exportDate: new Date().toISOString(),
+                totalAgents: savedAgents.length,
+                bestScore: Math.max(...savedAgents.map(a => a.score))
+            };
+            
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `snake_genetic_agents_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Tous les agents exportés avec succès !');
+        }
+        
+        function clearAllAgents() {
+            if (confirm('Êtes-vous sûr de vouloir effacer tous les agents sauvegardés ?')) {
+                localStorage.removeItem('snakeGeneticAgents');
+                savedAgents = [];
+                displayAgents();
+                updateStats();
+                alert('Tous les agents ont été effacés !');
+            }
+        }
+        
+        function importAgent(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.agents && Array.isArray(data.agents)) {
+                        // Importer tous les agents
+                        const existingAgents = JSON.parse(localStorage.getItem('snakeGeneticAgents') || '[]');
+                        const newAgents = [...existingAgents, ...data.agents];
+                        
+                        // Supprimer les doublons basés sur la date et le score
+                        const uniqueAgents = newAgents.filter((agent, index, self) => 
+                            index === self.findIndex(a => a.date === agent.date && a.score === agent.score)
+                        );
+                        
+                        localStorage.setItem('snakeGeneticAgents', JSON.stringify(uniqueAgents));
+                        savedAgents = uniqueAgents;
+                        displayAgents();
+                        updateStats();
+                        
+                        alert(`Import réussi ! ${data.agents.length} agents ajoutés.`);
+                    } else if (data.weights) {
+                        // Importer un seul agent
+                        const agent = {
+                            ...data,
+                            date: new Date().toISOString()
+                        };
+                        
+                        const existingAgents = JSON.parse(localStorage.getItem('snakeGeneticAgents') || '[]');
+                        existingAgents.push(agent);
+                        localStorage.setItem('snakeGeneticAgents', JSON.stringify(existingAgents));
+                        
+                        savedAgents = existingAgents;
+                        displayAgents();
+                        updateStats();
+                        
+                        alert('Agent importé avec succès !');
+                    } else {
+                        alert('Format de fichier invalide !');
+                    }
+                } catch (error) {
+                    alert('Erreur lors de l\'import: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function importSelectedAgent() {
+            if (!selectedAgent) {
+                alert('Sélectionnez d\'abord un agent !');
+                return;
+            }
+            
+            // Sauvegarder l'agent sélectionné pour l'utiliser dans le jeu
+            localStorage.setItem('snakeSelectedAgent', JSON.stringify(selectedAgent));
+            alert('Agent sélectionné importé ! Retournez au jeu pour l\'utiliser.');
+        }
+    </script>
+</body>
+</html> 

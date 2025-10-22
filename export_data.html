@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export Données Snake IA</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .export-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+        }
+        
+        .btn.success {
+            background: #28a745;
+        }
+        
+        .btn.success:hover {
+            background: #218838;
+        }
+        
+        .data-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .json-display {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 15px;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Export Données Snake IA</h1>
+        
+        <div class="export-section">
+            <h3>📈 Données d'entraînement</h3>
+            <p>Exportez vos données d'entraînement au format JSON pour les utiliser dans d'autres projets d'IA.</p>
+            
+            <div class="data-info">
+                <strong>Format des données :</strong><br>
+                - <strong>Input :</strong> Matrice 7x7 aplatie (49 valeurs : 0, 1, 2)<br>
+                - <strong>Output :</strong> Direction encodée [haut, bas, gauche, droite]<br>
+                - <strong>Métadonnées :</strong> Score, direction, matrice complète
+            </div>
+            
+            <button class="btn" onclick="loadAndDisplayData()">📋 Charger les données</button>
+            <button class="btn success" onclick="exportToFile()">💾 Exporter en JSON</button>
+            <button class="btn" onclick="copyToClipboard()">📋 Copier JSON</button>
+        </div>
+        
+        <div id="dataDisplay" style="display: none;">
+            <h3>📊 Aperçu des données</h3>
+            <div class="data-info">
+                <strong>Nombre d'échantillons :</strong> <span id="sampleCount">0</span><br>
+                <strong>Score total :</strong> <span id="totalScore">0</span><br>
+                <strong>Dernière mise à jour :</strong> <span id="lastUpdate">-</span>
+            </div>
+            
+            <div class="json-display" id="jsonDisplay">
+                <!-- Le JSON sera affiché ici -->
+            </div>
+        </div>
+        
+        <div class="back-link">
+            <a href="index.html">← Retour au jeu Snake</a>
+        </div>
+    </div>
+
+    <script>
+        let trainingData = [];
+        
+        function loadAndDisplayData() {
+            const saved = localStorage.getItem('snakeTrainingData');
+            if (saved) {
+                trainingData = JSON.parse(saved);
+                displayDataInfo();
+                displayJSON();
+                document.getElementById('dataDisplay').style.display = 'block';
+            } else {
+                alert('Aucune donnée d\'entraînement trouvée. Jouez d\'abord au jeu et enregistrez des mouvements !');
+            }
+        }
+        
+        function displayDataInfo() {
+            document.getElementById('sampleCount').textContent = trainingData.length;
+            
+            const totalScore = trainingData.reduce((sum, data) => sum + data.score, 0);
+            document.getElementById('totalScore').textContent = totalScore;
+            
+            const lastUpdate = new Date().toLocaleString('fr-FR');
+            document.getElementById('lastUpdate').textContent = lastUpdate;
+        }
+        
+        function displayJSON() {
+            const jsonString = JSON.stringify(trainingData, null, 2);
+            document.getElementById('jsonDisplay').textContent = jsonString;
+        }
+        
+        function exportToFile() {
+            if (trainingData.length === 0) {
+                alert('Aucune donnée à exporter. Chargez d\'abord les données !');
+                return;
+            }
+            
+            const jsonString = JSON.stringify(trainingData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `snake_training_data_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Données exportées avec succès !');
+        }
+        
+        function copyToClipboard() {
+            if (trainingData.length === 0) {
+                alert('Aucune donnée à copier. Chargez d\'abord les données !');
+                return;
+            }
+            
+            const jsonString = JSON.stringify(trainingData, null, 2);
+            
+            navigator.clipboard.writeText(jsonString).then(() => {
+                alert('JSON copié dans le presse-papiers !');
+            }).catch(err => {
+                console.error('Erreur lors de la copie :', err);
+                alert('Erreur lors de la copie. Essayez d\'exporter le fichier à la place.');
+            });
+        }
+        
+        // Charger automatiquement les données au chargement de la page
+        window.addEventListener('load', loadAndDisplayData);
+    </script>
+</body>
+</html> 
